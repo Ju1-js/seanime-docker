@@ -21,10 +21,15 @@ var patches = []struct {
 	path    string
 	minimum string
 }{
+	{"github.com/andybalholm/brotli", "v1.2.7"},
+	{"github.com/gobwas/ws", "v1.5.0"},
+	{"github.com/gorilla/websocket", "v1.5.4-0.20240701034025-d67f41855da4"},
+	{"github.com/klauspost/compress", "v1.20.2"},
 	{"github.com/labstack/echo/v4", "v4.16.3"},
-	{"github.com/pion/dtls/v3", "v3.1.4"},
+	{"github.com/pion/dtls/v3", "v3.1.13"},
 	{"github.com/pion/stun/v3", "v3.1.5"},
-	{"go.opentelemetry.io/otel", "v1.46.0"},
+	{"go.opentelemetry.io/otel", "v1.47.0"},
+	{"go.opentelemetry.io/otel/trace", "v1.47.0"},
 	{"golang.org/x/net", "v0.62.0"},
 	{"golang.org/x/crypto", "v0.58.1-0.20261009181718-2f1f834330b2"},
 }
