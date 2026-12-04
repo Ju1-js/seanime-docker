@@ -22,6 +22,8 @@ const imageIdFile = resolve(contextPath, "image-id");
 try {
   await $`${bash} scripts/prepare.sh ${release} ${context}/src`;
   await mkdir(`${context}/scripts`);
+  await mkdir(`${context}/packages/libdovi`, { recursive: true });
+  await copyFile("packages/libdovi/APKBUILD", `${context}/packages/libdovi/APKBUILD`);
   for (const file of ["Dockerfile", ".dockerignore", "scripts/patch-deps.go"]) {
     await copyFile(file, `${context}/${file}`);
   }

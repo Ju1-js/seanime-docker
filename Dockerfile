@@ -30,8 +30,9 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     if [ "$TARGETARCH" = "arm" ] && [ "$TARGETVARIANT" = "v7" ]; then export GOARM=7; fi && \
     go build -tags timetzdata -o seanime -trimpath -ldflags="-s -w"
 
-FROM --platform=$TARGETPLATFORM alpine:3.24 AS os-base
-RUN apk upgrade --no-cache && \
+FROM --platform=$TARGETPLATFORM alpine:3.25 AS os-base
+RUN sed -i -e 's/^#\s*\(.*\/\)community/\1community/' /etc/apk/repositories && \
+    apk upgrade --no-cache && \
     apk add --no-cache \
     ca-certificates \
     tzdata \
@@ -44,6 +45,18 @@ RUN apk upgrade --no-cache && \
     chown -R seanime:seanime /home/seanime
 
 WORKDIR /app
+
+FROM os-base AS media-package-builder
+RUN apk add --update-cache alpine-sdk && \
+    adduser -D builder && addgroup builder abuild
+COPY --chown=builder:builder packages/libdovi/ /home/builder/aports/libdovi/
+WORKDIR /home/builder
+RUN su builder -c 'abuild-keygen -an' && \
+    cp .config/abuild/*.pub /etc/apk/keys/ && \
+    su builder -c 'cd aports/libdovi && abuild -r -P /home/builder/packages' && \
+    rm .config/abuild/*.rsa && \
+    mkdir media-apks && \
+    cp .config/abuild/*.pub packages/aports/"$(apk --print-arch)"/libdovi-[0-9]*.apk media-apks/
 
 FROM os-base AS base
 ENV SEANIME_SERVER_HOST=0.0.0.0
@@ -63,36 +76,33 @@ CMD ["/app/seanime"]
 
 FROM base AS slim
 USER root
-RUN sed -i -e 's/^#\s*\(.*\/\)community/\1community/' /etc/apk/repositories && \
-    apk update && \
-    apk upgrade --no-cache && \
-    apk add --no-cache jellyfin-ffmpeg && \
+# Use Alpine's libdovi once it includes the anyhow fix.
+RUN --mount=from=media-package-builder,source=/home/builder/media-apks,target=/media-apks \
+    key="$(basename /media-apks/*.pub)" && \
+    cp "/media-apks/$key" /etc/apk/keys/ && \
+    apk add --no-cache /media-apks/*.apk jellyfin-ffmpeg && \
+    rm "/etc/apk/keys/$key" && \
     ln -s /usr/lib/jellyfin-ffmpeg/ffmpeg /usr/bin/ffmpeg && \
     ln -s /usr/lib/jellyfin-ffmpeg/ffprobe /usr/bin/ffprobe
 
 USER 1000
 
-FROM base AS hwaccel
+FROM slim AS hwaccel
 ARG TARGETARCH
 
 USER root
-RUN sed -i -e 's/^#\s*\(.*\/\)community/\1community/' /etc/apk/repositories && \
-    apk update && \
-    apk upgrade --no-cache && \
-    PACKAGES="jellyfin-ffmpeg mesa-va-gallium opencl-icd-loader libva-utils" && \
+RUN PACKAGES="mesa-va-gallium opencl-icd-loader libva-utils" && \
     if [ "$TARGETARCH" = "amd64" ]; then \
     PACKAGES="$PACKAGES libva-intel-driver intel-media-driver libvpl intel-compute-runtime onevpl-intel-gpu"; \
     fi && \
-    apk add --no-cache $PACKAGES && \
-    ln -s /usr/lib/jellyfin-ffmpeg/ffmpeg /usr/bin/ffmpeg && \
-    ln -s /usr/lib/jellyfin-ffmpeg/ffprobe /usr/bin/ffprobe
+    apk add --no-cache $PACKAGES
 
 RUN addgroup seanime video || true && \
     addgroup seanime render || true
 
 USER 1000
 
-FROM nvidia/cuda:13.4.2-base-ubuntu26.04 AS cuda
+FROM nvidia/cuda:13.5.0-base-ubuntu26.04 AS cuda
 ENV NVIDIA_DRIVER_CAPABILITIES=all
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV SEANIME_SERVER_HOST=0.0.0.0
