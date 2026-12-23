@@ -5,11 +5,11 @@
     "": {
       "name": "seanime-docker",
       "devDependencies": {
-        "prettier": "3.8.3",
+        "prettier": "3.10.3",
       },
     },
   },
   "packages": {
-    "prettier": ["prettier@3.8.3", "", { "bin": { "prettier": "bin/prettier.cjs" } }, "sha512-7igPTM53cGHMW8xWuVTydi2KO233VFiTNyF5hLJqpilHfmn8C8gPf+PS7dUT64YcXFbiMGZxS9pCSxL/Dxm/Jw=="],
+    "prettier": ["prettier@3.10.3", "", { "bin": { "prettier": "bin/prettier.cjs" } }, "sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA=="],
   }
 }
